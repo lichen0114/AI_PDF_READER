@@ -13,6 +13,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@ai-sdk/google": "4.0.17",
     "@ai-sdk/react": "4.0.32",
     "ai": "7.0.29",
     "katex": "^0.16.27",
@@ -25,6 +26,7 @@
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
+    "server-only": "0.0.1",
     "zod": "^4.3.5"
   },
   "devDependencies": {

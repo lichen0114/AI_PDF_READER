@@ -29,14 +29,14 @@ npm run dev
 
 Open `http://localhost:3000`, choose a PDF, then select text or draw over a page region.
 
-No environment variables are required for the built-in mock stream. For production AI:
+No environment variables are required for the built-in mock stream. To call Gemini directly through Vercel AI SDK's official Google provider, set these server-only values in `.env.local` (and in your deployment environment):
 
 ```env
-AI_MODEL=provider/image-capable-model
-AI_GATEWAY_API_KEY=your-local-gateway-key
+AI_MODEL=gemini-3.1-flash-lite
+GOOGLE_GENERATIVE_AI_API_KEY=your-gemini-api-key
 ```
 
-On Vercel, AI Gateway can use the platform's configured credentials. `AI_MODEL` is server-only and must identify a model that supports image input for region questions. No provider keys or model configuration are included in the client bundle.
+The API route uses `@ai-sdk/google` to call the Gemini API directly; Vercel AI Gateway is not required. `gemini-3.1-flash-lite` accepts both text and image input, and the route requests its `minimal` thinking level for low latency. Keep the key only in `.env.local` or your deployment's encrypted environment settings. Neither the key nor model configuration is sent to the browser.
 
 ## Architecture
 
@@ -48,7 +48,7 @@ Browser-only PDF                                       Server-only AI
 │  ├─ selectable text layers    │                     │ context delimiter   │
 │  ├─ cached page text          │   chosen context    │ prompt-injection    │
 │  ├─ lazy thumbnails           │ ──────────────────► │ defense              │
-│  └─ normalized selections     │                     │ AI Gateway stream    │
+│  └─ normalized selections     │                     │ Gemini API stream    │
 └───────────────────────────────┘                     └──────────────────────┘
 ```
 

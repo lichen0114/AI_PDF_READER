@@ -11,6 +11,10 @@ import {
 import { chatRequestSchema } from '@/lib/ai/schemas';
 import { formatPdfContext } from '@/lib/ai/context-formatting';
 import { PDF_ASSISTANT_SYSTEM_PROMPT } from '@/lib/ai/prompts';
+import {
+  AIConfigurationError,
+  getChatModelConfiguration,
+} from '@/lib/ai/model.server';
 import type { PdfContext } from '@/types/pdf';
 
 export const runtime = 'nodejs';
@@ -93,16 +97,17 @@ export async function POST(request: Request): Promise<Response> {
         return Response.json({ error: 'The selected image is invalid or exceeds 2048 × 2048 pixels.' }, { status: 413 });
       }
     }
-    const model = process.env.AI_MODEL?.trim();
-    if (!model || model === 'mock') return mockResponse(messages, context);
+    const modelConfiguration = getChatModelConfiguration();
+    if (modelConfiguration.kind === 'mock') return mockResponse(messages, context);
 
     const modelMessages = attachContext(await convertToModelMessages(messages), context);
     const result = streamText({
-      model,
+      model: modelConfiguration.model,
       system: PDF_ASSISTANT_SYSTEM_PROMPT,
       messages: modelMessages,
       abortSignal: request.signal,
       maxOutputTokens: 2_000,
+      providerOptions: modelConfiguration.providerOptions,
       experimental_telemetry: { isEnabled: false },
     });
     return result.toUIMessageStreamResponse({
@@ -114,6 +119,7 @@ export async function POST(request: Request): Promise<Response> {
   } catch (error) {
     if (request.signal.aborted) return Response.json({ error: 'Generation was cancelled.' }, { status: 499 });
     if (error instanceof SyntaxError) return Response.json({ error: 'Request body must be valid JSON.' }, { status: 400 });
+    if (error instanceof AIConfigurationError) return Response.json({ error: error.message }, { status: 503 });
     return Response.json({ error: error instanceof Error ? error.message : 'Unexpected chat request failure.' }, { status: 500 });
   }
 }
